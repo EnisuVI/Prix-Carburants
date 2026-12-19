@@ -9,31 +9,31 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-:root{--ink:#14213d;--mute:#5b6781;--line:#d9dee8;--paper:#f6f8fb;--blue:#1f4fd8;--good:#0e8f55;--warn:#c2410c}
+:root{color-scheme:dark;--ink:#e8edf7;--mute:#93a0bb;--line:#2a3652;--paper:#1a2338;--panel:#111a2c;--blue:#4f83ff;--good:#34d399;--warn:#ff9a62}
 *{box-sizing:border-box}
-html,body{height:100%;margin:0;font-family:Barlow,system-ui,sans-serif;color:var(--ink)}
+html,body{height:100%;margin:0;background:#0b1220;font-family:Barlow,system-ui,sans-serif;color:var(--ink)}
 #map{position:absolute;inset:0}
 .num{font-family:"Barlow Condensed",sans-serif;font-weight:700;letter-spacing:.01em}
-.bar{position:absolute;z-index:1000;top:10px;left:10px;right:10px;max-width:560px;background:#fff;border-radius:10px;box-shadow:0 2px 14px rgba(20,33,61,.22);padding:10px}
+.bar{position:absolute;z-index:1000;top:10px;left:10px;right:10px;max-width:560px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.5);padding:10px}
 .row{display:flex;gap:8px;align-items:center}
 .row+.row{margin-top:8px}
-input[type=search]{flex:1;min-width:0;font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:8px}
+input[type=search]{flex:1;min-width:0;font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
 button{font:inherit;cursor:pointer}
-.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:9px 11px;color:var(--ink)}
-.btn.main{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:9px 11px;color:var(--ink)}
+.btn.main{background:var(--blue);border-color:var(--blue);color:#0b1220;font-weight:600}
 .btn:focus-visible,input:focus-visible,.chip:focus-visible,.seg button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .rad{flex:1;accent-color:var(--blue)}
 .rv{min-width:48px;text-align:right;font-size:20px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 11px;font-weight:600;font-size:14px;color:var(--mute)}
-.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:4px 11px;font-weight:600;font-size:14px;color:var(--mute)}
+.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#0b1220}
 #status{font-size:12.5px;color:var(--mute);margin-top:8px;min-height:16px}
 #status.err{color:var(--warn)}
-.panel{position:absolute;z-index:1000;left:10px;bottom:22px;width:340px;max-height:52vh;background:#fff;border-radius:10px;box-shadow:0 2px 14px rgba(20,33,61,.22);display:flex;flex-direction:column;overflow:hidden}
+.panel{position:absolute;z-index:1000;left:10px;bottom:22px;width:340px;max-height:52vh;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.5);display:flex;flex-direction:column;overflow:hidden}
 .ph{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid var(--line);gap:8px}
 .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.seg button{border:0;background:#fff;padding:5px 9px;font-size:13px;font-weight:600;color:var(--mute)}
-.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+.seg button{border:0;background:var(--paper);padding:5px 9px;font-size:13px;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--blue);color:#0b1220}
 #toggle{border:0;background:none;font-weight:600;color:var(--blue);padding:4px}
 #list{overflow:auto;margin:0;padding:0;list-style:none}
 #list li{display:flex;align-items:center;gap:10px;padding:9px 10px;border-bottom:1px solid var(--line);cursor:pointer}
@@ -44,9 +44,14 @@ button{font:inherit;cursor:pointer}
 .pr{font-size:24px;line-height:1}
 .pr.best{color:var(--good)}
 .empty{padding:16px 12px;color:var(--mute);font-size:14px}
-.pin{background:var(--blue);color:#fff;border:2px solid #fff;border-radius:7px;padding:1px 6px;font-size:16px;line-height:20px;white-space:nowrap;box-shadow:0 1px 5px rgba(0,0,0,.35);transform:translate(-50%,-50%);width:max-content}
-.pin.best{background:var(--good)}
-.pin.sel{outline:3px solid #f5b700}
+.pin{background:#1b2a4a;color:#e8edf7;border:2px solid var(--blue);border-radius:7px;padding:1px 6px;font-size:16px;line-height:20px;white-space:nowrap;box-shadow:0 1px 5px rgba(0,0,0,.35);transform:translate(-50%,-50%);width:max-content}
+.pin.best{background:var(--good);color:#06281c;border-color:#06281c}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.leaflet-container a.leaflet-popup-close-button{color:var(--mute)}
+.leaflet-bar a{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.leaflet-bar a:hover{background:var(--paper)}
+.leaflet-control-attribution{background:rgba(17,26,44,.8)!important;color:var(--mute)!important}
+.leaflet-control-attribution a{color:var(--mute)!important}
 .leaflet-div-icon{background:none;border:0}
 .pop b{font-size:15px}
 .pop table{border-collapse:collapse;margin:6px 0;width:100%}
@@ -104,7 +109,7 @@ const fmt = p => p.toFixed(3).replace(".", ",");
 // ---- Carte (tuiles OpenStreetMap, aucune clé) ----
 const map = L.map("map", { zoomControl:false }).setView([46.6, 2.4], 6);
 L.control.zoom({ position:"topright" }).addTo(map);
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom:19, attribution:"© OpenStreetMap · Prix : data.economie.gouv.fr" }).addTo(map);
+L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { subdomains:"abcd", maxZoom:19, attribution:"© OpenStreetMap © CARTO · Prix : data.economie.gouv.fr" }).addTo(map);
 const layer = L.layerGroup().addTo(map);
 let circle = null, me = null, markers = new Map();
 
@@ -153,7 +158,7 @@ function status(t, err) { const s = $("status"); s.textContent = t; s.className 
 function setCenter(lat, lon) {
   S.lat = lat; S.lon = lon;
   if (me) me.remove();
-  me = L.circleMarker([lat, lon], { radius:7, color:"#fff", weight:2, fillColor:"#1f4fd8", fillOpacity:1 }).addTo(map);
+  me = L.circleMarker([lat, lon], { radius:7, color:"#0b1220", weight:2, fillColor:"#4f83ff", fillOpacity:1 }).addTo(map);
   load(true);
 }
 
@@ -180,11 +185,11 @@ async function load(fit) {
     S.loadedAt = new Date();
     if (fit) {
       if (circle) circle.remove();
-      circle = L.circle([S.lat, S.lon], { radius:S.km * 1000, color:"#1f4fd8", weight:2, fillOpacity:.05, interactive:false }).addTo(map);
+      circle = L.circle([S.lat, S.lon], { radius:S.km * 1000, color:"#4f83ff", weight:2, fillOpacity:.07, interactive:false }).addTo(map);
       map.fitBounds(circle.getBounds(), { padding:[20, 20] });
     }
     render();
-  } catch (e) { if (t === S.token) status("Erreur de chargement des prix. Nouvel essai dans 5 min.", true); }
+  } catch (e) { console.error(e); if (t === S.token) status("Erreur de chargement des prix. Nouvel essai dans 5 min.", true); }
 }
 function km(a, b, c, d) {
   const r = Math.PI / 180, x = (c - a) * r, y = (d - b) * r;
@@ -205,7 +210,7 @@ function render() {
     if (!prices.length) continue;
     rows.push({ s, prices, best:Math.min(...prices.map(p => p[1])) });
   }
-  layer.clear(); markers.clear(); $("list").innerHTML = "";
+  layer.clearLayers(); markers.clear(); $("list").innerHTML = "";
   if (!rows.length) {
     $("list").innerHTML = `<li class="empty" style="cursor:default">${S.stations.length ? "Aucune station avec ce carburant dans le rayon." : "Aucune station dans ce rayon. Agrandis-le."}</li>`;
     status(S.stations.length ? "Aucun résultat pour ce carburant." : "Aucune station trouvée.");
