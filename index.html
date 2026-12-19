@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carburants autour de moi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--ink:#14213d;--mute:#5b6781;--line:#d9dee8;--paper:#f6f8fb;--blue:#1f4fd8;--good:#0e8f55;--warn:#c2410c}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:Barlow,system-ui,sans-serif;color:var(--ink)}
+#map{position:absolute;inset:0}
+.num{font-family:"Barlow Condensed",sans-serif;font-weight:700;letter-spacing:.01em}
+.bar{position:absolute;z-index:1000;top:10px;left:10px;right:10px;max-width:560px;background:#fff;border-radius:10px;box-shadow:0 2px 14px rgba(20,33,61,.22);padding:10px}
+.row{display:flex;gap:8px;align-items:center}
+.row+.row{margin-top:8px}
+input[type=search]{flex:1;min-width:0;font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:8px}
+button{font:inherit;cursor:pointer}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:9px 11px;color:var(--ink)}
+.btn.main{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn:focus-visible,input:focus-visible,.chip:focus-visible,.seg button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.rad{flex:1;accent-color:var(--blue)}
+.rv{min-width:48px;text-align:right;font-size:20px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 11px;font-weight:600;font-size:14px;color:var(--mute)}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+#status{font-size:12.5px;color:var(--mute);margin-top:8px;min-height:16px}
+#status.err{color:var(--warn)}
+.panel{position:absolute;z-index:1000;left:10px;bottom:22px;width:340px;max-height:52vh;background:#fff;border-radius:10px;box-shadow:0 2px 14px rgba(20,33,61,.22);display:flex;flex-direction:column;overflow:hidden}
+.ph{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid var(--line);gap:8px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:5px 9px;font-size:13px;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+#toggle{border:0;background:none;font-weight:600;color:var(--blue);padding:4px}
+#list{overflow:auto;margin:0;padding:0;list-style:none}
+#list li{display:flex;align-items:center;gap:10px;padding:9px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+#list li:hover,#list li:focus-visible{background:var(--paper);outline:none}
+.nm{flex:1;min-width:0}
+.nm b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm span{font-size:12.5px;color:var(--mute)}
+.pr{font-size:24px;line-height:1}
+.pr.best{color:var(--good)}
+.empty{padding:16px 12px;color:var(--mute);font-size:14px}
+.pin{background:var(--blue);color:#fff;border:2px solid #fff;border-radius:7px;padding:1px 6px;font-size:16px;line-height:20px;white-space:nowrap;box-shadow:0 1px 5px rgba(0,0,0,.35);transform:translate(-50%,-50%);width:max-content}
+.pin.best{background:var(--good)}
+.pin.sel{outline:3px solid #f5b700}
+.leaflet-div-icon{background:none;border:0}
+.pop b{font-size:15px}
+.pop table{border-collapse:collapse;margin:6px 0;width:100%}
+.pop td{padding:2px 0}.pop td:last-child{text-align:right;font-size:20px}
+.pop small{color:var(--mute)}
+.pop a{color:var(--blue);font-weight:600}
+@media(max-width:700px){
+ .panel{left:0;right:0;bottom:0;width:auto;max-height:40vh;border-radius:12px 12px 0 0}
+ .panel.min #list{display:none}
+ .leaflet-bottom{bottom:0}
+}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div class="bar">
+  <form class="row" id="f">
+    <input type="search" id="q" placeholder="Adresse, ville ou code postal" aria-label="Lieu" autocomplete="street-address">
+    <button class="btn main" type="submit">Chercher</button>
+    <button class="btn" type="button" id="geo" title="Utiliser ma position" aria-label="Utiliser ma position">📍</button>
+  </form>
+  <div class="row">
+    <input class="rad" type="range" id="km" min="1" max="30" value="5" aria-label="Rayon en kilomètres">
+    <span class="rv num" id="kmv">5 km</span>
+  </div>
+  <div class="row chips" id="chips" role="group" aria-label="Carburants"></div>
+  <div id="status" role="status">Entre un lieu ou active ta position.</div>
+</div>
+
+<section class="panel" id="panel" aria-label="Liste des stations">
+  <div class="ph">
+    <div class="seg" id="sort" role="group" aria-label="Tri">
+      <button data-s="mix" aria-pressed="true">Combiné</button>
+      <button data-s="dist" aria-pressed="false">Proximité</button>
+      <button data-s="price" aria-pressed="false">Prix</button>
+    </div>
+    <button id="toggle" aria-expanded="true">Réduire</button>
+  </div>
+  <ul id="list"><li class="empty" style="cursor:default">Aucune recherche pour l'instant.</li></ul>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const API = "https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/prix-des-carburants-en-france-flux-instantane-v2/records";
+const GEO = "https://api-adresse.data.gouv.fr/search/";
+const FUELS = [["gazole","Gazole"],["e10","E10"],["sp95","SP95"],["sp98","SP98"],["e85","E85"],["gplc","GPLc"]];
+const REFRESH_MS = 5 * 60 * 1000;
+
+const S = { lat:null, lon:null, km:5, fuels:new Set(), sort:"mix", stations:[], loadedAt:null, token:0 };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = p => p.toFixed(3).replace(".", ",");
+
+// ---- Carte (tuiles OpenStreetMap, aucune clé) ----
+const map = L.map("map", { zoomControl:false }).setView([46.6, 2.4], 6);
+L.control.zoom({ position:"topright" }).addTo(map);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom:19, attribution:"© OpenStreetMap · Prix : data.economie.gouv.fr" }).addTo(map);
+const layer = L.layerGroup().addTo(map);
+let circle = null, me = null, markers = new Map();
+
+// ---- UI ----
+FUELS.forEach(([k, label]) => {
+  const b = document.createElement("button");
+  b.className = "chip"; b.type = "button"; b.textContent = label; b.setAttribute("aria-pressed", "false");
+  b.onclick = () => { S.fuels.has(k) ? S.fuels.delete(k) : S.fuels.add(k); b.setAttribute("aria-pressed", S.fuels.has(k)); render(); };
+  $("chips").appendChild(b);
+});
+$("km").oninput = e => { S.km = +e.target.value; $("kmv").textContent = S.km + " km"; };
+$("km").onchange = () => { if (S.lat != null) load(true); };
+$("sort").onclick = e => {
+  const s = e.target.dataset.s; if (!s) return;
+  S.sort = s;
+  [...$("sort").children].forEach(b => b.setAttribute("aria-pressed", b.dataset.s === s));
+  render();
+};
+$("toggle").onclick = () => {
+  const p = $("panel"), min = p.classList.toggle("min");
+  $("list").style.display = min ? "none" : "";
+  $("toggle").textContent = min ? "Afficher" : "Réduire";
+  $("toggle").setAttribute("aria-expanded", !min);
+};
+$("f").onsubmit = async e => {
+  e.preventDefault();
+  const q = $("q").value.trim(); if (!q) return;
+  status("Recherche du lieu…");
+  try {
+    const r = await (await fetch(`${GEO}?q=${encodeURIComponent(q)}&limit=1`)).json();
+    const f = r.features?.[0];
+    if (!f) return status("Lieu introuvable. Essaie avec une ville ou un code postal.", true);
+    setCenter(f.geometry.coordinates[1], f.geometry.coordinates[0]);
+  } catch { status("Impossible de trouver ce lieu (réseau).", true); }
+};
+$("geo").onclick = () => {
+  if (!navigator.geolocation) return status("Géolocalisation non disponible sur cet appareil.", true);
+  status("Localisation en cours…");
+  navigator.geolocation.getCurrentPosition(
+    p => setCenter(p.coords.latitude, p.coords.longitude),
+    () => status("Position refusée. Tape un lieu à la place.", true),
+    { enableHighAccuracy:true, timeout:10000 });
+};
+function status(t, err) { const s = $("status"); s.textContent = t; s.className = err ? "err" : ""; }
+
+function setCenter(lat, lon) {
+  S.lat = lat; S.lon = lon;
+  if (me) me.remove();
+  me = L.circleMarker([lat, lon], { radius:7, color:"#fff", weight:2, fillColor:"#1f4fd8", fillOpacity:1 }).addTo(map);
+  load(true);
+}
+
+// ---- Données (flux instantané, rafraîchi toutes les 5 min) ----
+async function load(fit) {
+  if (S.lat == null) return;
+  const t = ++S.token;
+  status("Chargement des prix…");
+  try {
+    const where = `within_distance(geom, geom'POINT(${S.lon} ${S.lat})', ${S.km}km)`;
+    let all = [], offset = 0, total = Infinity;
+    while (offset < total && offset < 1000) {
+      const u = `${API}?where=${encodeURIComponent(where)}&limit=100&offset=${offset}`;
+      const r = await fetch(u);
+      if (!r.ok) throw new Error(r.status);
+      const j = await r.json();
+      if (t !== S.token) return;
+      total = j.total_count; all = all.concat(j.results); offset += 100;
+    }
+    S.stations = all.map(s => {
+      const lat = s.geom?.lat ?? +s.latitude / 1e5, lon = s.geom?.lon ?? +s.longitude / 1e5;
+      return { ...s, lat, lon, dist: km(S.lat, S.lon, lat, lon) };
+    }).filter(s => isFinite(s.lat) && isFinite(s.lon));
+    S.loadedAt = new Date();
+    if (fit) {
+      if (circle) circle.remove();
+      circle = L.circle([S.lat, S.lon], { radius:S.km * 1000, color:"#1f4fd8", weight:2, fillOpacity:.05, interactive:false }).addTo(map);
+      map.fitBounds(circle.getBounds(), { padding:[20, 20] });
+    }
+    render();
+  } catch (e) { if (t === S.token) status("Erreur de chargement des prix. Nouvel essai dans 5 min.", true); }
+}
+function km(a, b, c, d) {
+  const r = Math.PI / 180, x = (c - a) * r, y = (d - b) * r;
+  const h = Math.sin(x / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(y / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+setInterval(() => load(false), REFRESH_MS);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && S.loadedAt && Date.now() - S.loadedAt > REFRESH_MS / 2) load(false);
+});
+
+// ---- Rendu ----
+function render() {
+  const keys = S.fuels.size ? [...S.fuels] : FUELS.map(f => f[0]);
+  const rows = [];
+  for (const s of S.stations) {
+    const prices = keys.map(k => [k, s[k + "_prix"], s[k + "_maj"]]).filter(p => p[1] != null);
+    if (!prices.length) continue;
+    rows.push({ s, prices, best:Math.min(...prices.map(p => p[1])) });
+  }
+  layer.clear(); markers.clear(); $("list").innerHTML = "";
+  if (!rows.length) {
+    $("list").innerHTML = `<li class="empty" style="cursor:default">${S.stations.length ? "Aucune station avec ce carburant dans le rayon." : "Aucune station dans ce rayon. Agrandis-le."}</li>`;
+    status(S.stations.length ? "Aucun résultat pour ce carburant." : "Aucune station trouvée.");
+    return;
+  }
+  const lo = Math.min(...rows.map(r => r.best)), hi = Math.max(...rows.map(r => r.best));
+  rows.forEach(r => {
+    r.score = .5 * (r.s.dist / S.km) + .5 * ((r.best - lo) / ((hi - lo) || 1));
+  });
+  rows.sort((a, b) =>
+    S.sort === "dist" ? a.s.dist - b.s.dist :
+    S.sort === "price" ? a.best - b.best || a.s.dist - b.s.dist :
+    a.score - b.score);
+
+  rows.forEach(r => {
+    const s = r.s, isBest = r.best === lo;
+    const m = L.marker([s.lat, s.lon], { icon:L.divIcon({ className:"", html:`<div class="pin num ${isBest ? "best" : ""}">${fmt(r.best)}</div>`, iconSize:[0, 0] }) });
+    m.bindPopup(() => popup(r), { minWidth:210 });
+    layer.addLayer(m); markers.set(s.id, m);
+
+    const li = document.createElement("li"); li.tabIndex = 0;
+    li.innerHTML = `<div class="nm"><b>${esc(s.adresse)}</b><span>${esc(s.ville)} · ${s.dist.toFixed(1).replace(".", ",")} km</span></div><div class="pr num ${isBest ? "best" : ""}">${fmt(r.best)}</div>`;
+    const go = () => { map.flyTo([s.lat, s.lon], Math.max(map.getZoom(), 14), { duration:.5 }); m.openPopup(); };
+    li.onclick = go; li.onkeydown = e => { if (e.key === "Enter") go(); };
+    $("list").appendChild(li);
+  });
+  const hh = S.loadedAt.toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" });
+  status(`${rows.length} station${rows.length > 1 ? "s" : ""} · à jour à ${hh} (rafraîchi toutes les 5 min)`);
+}
+function popup(r) {
+  const s = r.s;
+  const t = r.prices.sort((a, b) => a[1] - b[1]).map(([k, p, maj]) => {
+    const label = FUELS.find(f => f[0] === k)[1];
+    return `<tr><td>${label}${maj ? `<br><small>maj ${new Date(maj).toLocaleDateString("fr-FR", { day:"2-digit", month:"2-digit" })}</small>` : ""}</td><td class="num">${fmt(p)} €</td></tr>`;
+  }).join("");
+  return `<div class="pop"><b>${esc(s.adresse)}</b><br><small>${esc(s.cp)} ${esc(s.ville)} · ${s.dist.toFixed(1).replace(".", ",")} km</small><table>${t}</table><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}">Itinéraire</a></div>`;
+}
+</script>
+</body>
+</html>
