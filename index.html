@@ -46,6 +46,7 @@ button{font:inherit;cursor:pointer}
 .empty{padding:16px 12px;color:var(--mute);font-size:14px}
 .pin{background:#1b2a4a;color:#e8edf7;border:2px solid var(--blue);border-radius:7px;padding:1px 6px;font-size:16px;line-height:20px;white-space:nowrap;box-shadow:0 1px 5px rgba(0,0,0,.35);transform:translate(-50%,-50%);width:max-content}
 .pin.best{background:var(--good);color:#06281c;border-color:#06281c}
+.dark-tiles{filter:invert(1) hue-rotate(200deg) brightness(.9) contrast(.9) saturate(.6)}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
 .leaflet-container a.leaflet-popup-close-button{color:var(--mute)}
 .leaflet-bar a{background:var(--panel);color:var(--ink);border-color:var(--line)}
@@ -109,7 +110,7 @@ const fmt = p => p.toFixed(3).replace(".", ",");
 // ---- Carte (tuiles OpenStreetMap, aucune clé) ----
 const map = L.map("map", { zoomControl:false }).setView([46.6, 2.4], 6);
 L.control.zoom({ position:"topright" }).addTo(map);
-L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { subdomains:"abcd", maxZoom:19, attribution:"© OpenStreetMap © CARTO · Prix : data.economie.gouv.fr" }).addTo(map);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom:19, className:"dark-tiles", attribution:"© OpenStreetMap · Prix : data.economie.gouv.fr" }).addTo(map);
 const layer = L.layerGroup().addTo(map);
 let circle = null, me = null, markers = new Map();
 
